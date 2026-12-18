@@ -29,6 +29,7 @@ fun StatsForNerdsOverlay(stats: PlayerStats, modifier: Modifier = Modifier) {
         StatLine("Buffer", "${String.format(Locale.US, "%.1f", stats.bufferedAheadMs / 1000f)} sec")
         StatLine("CDN", "${stats.activeCdnHost} (${stats.lastSegmentLatencyMs} ms)")
         StatLine("DNS", stats.dnsModeLabel)
+        StatLine("CDN prewarm", stats.prewarmedHostsCount.toString())
     }
 }
 

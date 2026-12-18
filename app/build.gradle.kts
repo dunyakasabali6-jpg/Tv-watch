@@ -13,8 +13,8 @@ android {
         applicationId = "com.tvplayer.nativeplayer"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
         ndk {
             abiFilters += listOf("armeabi-v7a")
         }
@@ -85,11 +85,13 @@ dependencies {
     implementation(libs.androidx.media3.datasource.okhttp)
     implementation(libs.androidx.media3.session)
     implementation(libs.androidx.media3.ui.compose)
+    implementation(libs.androidx.media3.effect)
 
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.okhttp)
     implementation(libs.okhttp.dnsoverhttps)
     implementation(libs.jsoup)
+    implementation(libs.zxing.core)
 
     testImplementation(libs.junit)
 }

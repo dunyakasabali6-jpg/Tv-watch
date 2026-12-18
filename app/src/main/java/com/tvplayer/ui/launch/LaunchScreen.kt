@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -53,6 +54,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.tvplayer.R
 import com.tvplayer.model.ResolveState
+import com.tvplayer.remote.QrCodeGenerator
 
 private const val DEFAULT_TEST_EPISODE_URL = "https://www.dizibox.live/dexter-resurrection-2-sezon-8-bolum-izle/"
 
@@ -61,7 +63,8 @@ fun LaunchScreen(
     initialUrl: String,
     resolveState: ResolveState,
     onPlayUrl: (String) -> Unit,
-    onClearError: () -> Unit
+    onClearError: () -> Unit,
+    remoteControlUrl: String?
 ) {
     var urlText by remember(initialUrl) {
         mutableStateOf(initialUrl.ifBlank { DEFAULT_TEST_EPISODE_URL })
@@ -72,6 +75,7 @@ fun LaunchScreen(
     val surfaceFocus = remember { FocusRequester() }
     val textFieldFocus = remember { FocusRequester() }
     val isResolving = resolveState is ResolveState.Resolving
+    val qrBitmap = remember(remoteControlUrl) { remoteControlUrl?.let { QrCodeGenerator.generate(it, 220) } }
 
     LaunchedEffect(Unit) {
         playButtonFocus.requestFocus()
@@ -232,6 +236,28 @@ fun LaunchScreen(
                 }
 
                 else -> Unit
+            }
+
+            if (qrBitmap != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Image(
+                        bitmap = qrBitmap,
+                        contentDescription = "Phone link and remote control QR code",
+                        modifier = Modifier.size(112.dp)
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Scan with your phone to send a link or open the web remote")
+                        Text(
+                            remoteControlUrl?.substringBefore('?').orEmpty(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
             }
         }
     }
