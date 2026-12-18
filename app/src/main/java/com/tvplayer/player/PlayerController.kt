@@ -158,7 +158,6 @@ class PlayerController(
         val settings = settingsStore.current
         val selector = DefaultTrackSelector(context).apply {
             setParameters(buildUponParameters()
-                .setViewportSizeToPhysicalDisplaySize(context, true)
                 .setTunnelingEnabled(settings.tunnelingEnabled)
                 .setAllowVideoMixedMimeTypeAdaptiveness(true)
                 .build())
