@@ -14,6 +14,5 @@ data class PlayerStats(
     val activeCdnHost: String = "-",
     val lastSegmentLatencyMs: Long = 0L,
     val decoderName: String = "MediaCodec",
-    val dnsModeLabel: String = DohMode.SYSTEM.label,
-    val prewarmedHostsCount: Int = 0
+    val dnsModeLabel: String = DohMode.SYSTEM.label
 )

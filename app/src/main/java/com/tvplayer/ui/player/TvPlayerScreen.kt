@@ -34,13 +34,7 @@ import com.tvplayer.player.PlayerController
 import kotlinx.coroutines.delay
 
 @Composable
-fun TvPlayerScreen(
-    source: StreamSource,
-    controller: PlayerController,
-    remoteControlUrl: String?,
-    onReResolve: () -> Unit,
-    onExitPlayer: () -> Unit
-) {
+fun TvPlayerScreen(source: StreamSource, controller: PlayerController, onReResolve: () -> Unit, onExitPlayer: () -> Unit) {
     val player by controller.playerFlow.collectAsStateWithLifecycle()
     val snapshot by controller.uiSnapshot.collectAsStateWithLifecycle()
     val stats by controller.stats.collectAsStateWithLifecycle()
@@ -131,11 +125,6 @@ fun TvPlayerScreen(
             contentScale = ContentScale.Fit, keepContentOnReset = false,
             shutter = { Box(Modifier.fillMaxSize().background(Color.Black)) })
 
-        AmbientCinemaGlowOverlay(
-            enabled = settings.ambientGlowEnabled && !showOsd && !showSettings,
-            isPlaying = snapshot.isPlaying
-        )
-
         PlayerOsdOverlay(
             player = player, title = source.title, snapshot = snapshot, visible = showOsd && !showSettings,
             seekBadgeText = seekBadge,
@@ -155,13 +144,6 @@ fun TvPlayerScreen(
             onToggleTunneling = controller::setTunnelingEnabled,
             onToggleStats = controller::setShowStats,
             onCycleDohMode = controller::setDohMode,
-            onToggleNightAudio = controller::setNightAudioMode,
-            onToggleAmbientGlow = controller::setAmbientGlowEnabled,
-            onCycleShader = {
-                val presets = com.tvplayer.model.VideoShaderPreset.entries
-                controller.cycleShaderPreset(presets[(settings.shaderPreset.ordinal + 1) % presets.size])
-            },
-            remoteControlUrl = remoteControlUrl,
             onClose = { showSettings = false; interactionTick++ },
             modifier = Modifier.align(Alignment.CenterEnd)
         )

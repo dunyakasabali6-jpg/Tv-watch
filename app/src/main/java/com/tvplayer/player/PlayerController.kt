@@ -36,7 +36,6 @@ import com.tvplayer.model.PlayerSettings
 import com.tvplayer.model.PlayerStats
 import com.tvplayer.model.SettingsStore
 import com.tvplayer.model.StreamSource
-import com.tvplayer.model.VideoShaderPreset
 import com.tvplayer.network.NetworkModule
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -69,7 +68,6 @@ class PlayerController(
     private var mediaSession: MediaSession? = null
     private var trackSelector: DefaultTrackSelector? = null
     private var currentSource: StreamSource? = null
-    private val nightDsp = NightAudioDspController()
 
     private val _playerFlow = MutableStateFlow<ExoPlayer?>(null)
     val playerFlow: StateFlow<ExoPlayer?> = _playerFlow.asStateFlow()
@@ -96,8 +94,7 @@ class PlayerController(
                     bitrateKbps = video?.bitrate?.takeIf { v -> v > 0 }?.div(1000) ?: it.bitrateKbps,
                     bufferedAheadMs = (player.bufferedPosition - player.currentPosition).coerceAtLeast(0L),
                     droppedFrames = player.videoDecoderCounters?.droppedBufferCount ?: it.droppedFrames,
-                    dnsModeLabel = settingsStore.current.dohMode.label,
-                    prewarmedHostsCount = networkModule.prewarmer.prewarmedCount
+                    dnsModeLabel = settingsStore.current.dohMode.label
                 ) }
                 mainHandler.postDelayed(this, 1_000L)
             }
@@ -153,16 +150,11 @@ class PlayerController(
             val total = exoPlayer?.videoDecoderCounters?.droppedBufferCount ?: return
             _stats.update { it.copy(droppedFrames = total) }
         }
-
-        override fun onAudioSessionIdChanged(eventTime: AnalyticsListener.EventTime, audioSessionId: Int) {
-            nightDsp.attachOrUpdate(audioSessionId, settingsStore.current.nightAudioMode)
-        }
     }
 
     fun startPlayback(source: StreamSource, resumePositionMs: Long = 0L) {
         currentSource = source
         releaseInternal(keepUiReset = false)
-        networkModule.prewarmer.reset()
         val settings = settingsStore.current
         val selector = DefaultTrackSelector(context).apply {
             setParameters(buildUponParameters()
@@ -207,8 +199,6 @@ class PlayerController(
             .setMimeType(mime)
             .setMediaMetadata(MediaMetadata.Builder().setTitle(source.title).build())
             .build()
-        val effects = VideoShaderEffects.build(settings.shaderPreset)
-        if (effects.isNotEmpty()) player.setVideoEffects(effects)
         val mediaSource = if (mime == MimeTypes.APPLICATION_M3U8) {
             HlsMediaSource.Factory(dataSourceFactory)
                 .setPlaylistParserFactory(BomSafeHlsPlaylistParserFactory())
@@ -233,7 +223,6 @@ class PlayerController(
         if (resumePositionMs > 0L) player.seekTo(resumePositionMs)
         player.playWhenReady = true
         player.prepare()
-        nightDsp.attachOrUpdate(player.audioSessionId, settings.nightAudioMode)
         mainHandler.removeCallbacks(statsRunnable)
         mainHandler.post(statsRunnable)
     }
@@ -286,29 +275,12 @@ class PlayerController(
     }
 
     fun setShowStats(show: Boolean) = settingsStore.setShowStats(show)
-    fun setAmbientGlowEnabled(enabled: Boolean) = settingsStore.setAmbientGlowEnabled(enabled)
-
-    fun setNightAudioMode(enabled: Boolean) {
-        settingsStore.setNightAudioMode(enabled)
-        val sessionId = exoPlayer?.audioSessionId ?: return
-        nightDsp.attachOrUpdate(sessionId, enabled)
-    }
-
-    fun cycleShaderPreset(preset: VideoShaderPreset) {
-        if (settingsStore.current.shaderPreset == preset) return
-        settingsStore.setShaderPreset(preset)
-        val source = currentSource ?: return
-        val position = exoPlayer?.currentPosition?.coerceAtLeast(0L) ?: 0L
-        startPlayback(source, position)
-    }
-
     fun currentSettings(): PlayerSettings = settingsStore.current
     fun clearVideoSurface() { exoPlayer?.clearVideoSurface() }
     fun release() = releaseInternal(keepUiReset = true)
 
     private fun releaseInternal(keepUiReset: Boolean) {
         mainHandler.removeCallbacks(statsRunnable)
-        nightDsp.release()
         mediaSession?.release()
         mediaSession = null
         exoPlayer?.let { player ->

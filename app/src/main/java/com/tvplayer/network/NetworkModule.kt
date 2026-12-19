@@ -70,15 +70,10 @@ class NetworkModule(private val settingsStore: SettingsStore) {
             .build()
     }
 
-    val prewarmer: SpeculativeCdnPrewarmer by lazy {
-        SpeculativeCdnPrewarmer(dynamicDns, resolverClient)
-    }
-
     fun createPlayerHttpClient(source: StreamSource): OkHttpClient = resolverClient.newBuilder()
         .cookieJar(CookieJar.NO_COOKIES)
         .cache(null)
         .addNetworkInterceptor(HeaderPreservingInterceptor(source.userAgent, source.referer, source.headers))
-        .addInterceptor(prewarmer.createInterceptor(source))
         .addInterceptor(TsContentTypeInterceptor())
         .build()
 

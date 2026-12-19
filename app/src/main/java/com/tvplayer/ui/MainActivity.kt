@@ -13,11 +13,9 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tvplayer.TvPlayerApp
 import com.tvplayer.model.ResolveState
 import com.tvplayer.player.PlayerController
-import com.tvplayer.remote.RemoteControlServer
 import com.tvplayer.ui.launch.LaunchScreen
 import com.tvplayer.ui.player.TvPlayerScreen
 import com.tvplayer.ui.theme.TvNativePlayerTheme
@@ -26,7 +24,6 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private lateinit var playerController: PlayerController
-    private lateinit var remoteServer: RemoteControlServer
     private var resolveJob: Job? = null
     private var initialInputUrl by mutableStateOf("")
     private var resolveState by mutableStateOf<ResolveState>(ResolveState.Idle)
@@ -36,30 +33,12 @@ class MainActivity : ComponentActivity() {
         enableImmersiveTvFullscreen()
         val container = (application as TvPlayerApp).container
         playerController = container.createPlayerController()
-        remoteServer = RemoteControlServer(
-            controller = playerController,
-            onPlayUrl = { url ->
-                initialInputUrl = url
-                playerController.release()
-                startResolve(url)
-            },
-            onReResolve = {
-                (resolveState as? ResolveState.Ready)?.source?.inputUrl?.let { url ->
-                    playerController.release()
-                    startResolve(url)
-                }
-            },
-            currentTitle = {
-                (resolveState as? ResolveState.Ready)?.source?.title ?: "Waiting"
-            }
-        ).also { it.start() }
         extractUrlFromIntent(intent)?.let { incoming ->
             initialInputUrl = incoming
             startResolve(incoming)
         }
         setContent {
             TvNativePlayerTheme {
-                val remoteControlUrl by remoteServer.serverUrl.collectAsStateWithLifecycle()
                 val activeState = resolveState
                 val isPlayingScreen = activeState is ResolveState.Ready
                 DisposableEffect(isPlayingScreen) {
@@ -71,7 +50,6 @@ class MainActivity : ComponentActivity() {
                     TvPlayerScreen(
                         source = activeState.source,
                         controller = playerController,
-                        remoteControlUrl = remoteControlUrl,
                         onReResolve = {
                             val target = activeState.source.inputUrl
                             playerController.release()
@@ -87,8 +65,7 @@ class MainActivity : ComponentActivity() {
                         initialUrl = initialInputUrl,
                         resolveState = activeState,
                         onPlayUrl = { value -> initialInputUrl = value; startResolve(value) },
-                        onClearError = { resolveState = ResolveState.Idle },
-                        remoteControlUrl = remoteControlUrl
+                        onClearError = { resolveState = ResolveState.Idle }
                     )
                 }
             }
@@ -112,7 +89,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         resolveJob?.cancel()
-        if (::remoteServer.isInitialized) remoteServer.stop()
         if (::playerController.isInitialized) playerController.release()
         super.onDestroy()
     }
